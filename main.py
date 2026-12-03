@@ -38,11 +38,24 @@ ENTRY = (
 
 
 def output_path() -> str:
-    """Prefer the grader's output dir, then the legacy var, then /output."""
+    """Prefer the grader's output dir, then the legacy var, then /output.
+
+    If /output is not writable (e.g. a local run without root), fall back
+    to entry.txt next to this script so the entry still lands somewhere
+    the runner can find it instead of failing on a permission error.
+    """
     base = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.environ.get("OUTPUT_DIR")
     if base:
         return os.path.join(base, "entry.txt")
-    return "/output/entry.txt"
+    try:
+        os.makedirs("/output", exist_ok=True)
+        probe = os.path.join("/output", ".write-test")
+        with open(probe, "w", encoding="utf-8") as f:
+            f.write("")
+        os.remove(probe)
+        return "/output/entry.txt"
+    except OSError:
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
 
 
 def main() -> None:
